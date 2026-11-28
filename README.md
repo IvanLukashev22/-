@@ -12,11 +12,20 @@ UI на русском. Дизайн: чёрная навигация, лайм�
 - Zod, Recharts, Lucide
 - MCP Server для Claude / AI-агентов
 
-## Быстрый старт
+## Локальный запуск (изучение проекта)
+
+Нужны **Node.js 20+** и **PostgreSQL 14+**.
 
 ```bash
+git clone https://github.com/IvanLukashev22/-.git tolkapak-crm
+cd tolkapak-crm
+git checkout cursor/tolkapak-crm-e0a7
+
+# Создайте БД (пример для локального Postgres)
+createdb tolkapak   # или через psql / Docker
+
 cp .env.example .env
-# Укажите DATABASE_URL PostgreSQL
+# При необходимости поправьте DATABASE_URL под свои креды
 
 npm install
 npx prisma migrate dev
@@ -26,17 +35,31 @@ npm run dev
 
 Откройте http://localhost:3000
 
-Демо-вход (из seed / `.env`):
+### Демо-вход
 
-- Email: `admin@tolkapak.com`
-- Пароль: `Tolkapak2026!`
+| Поле | Значение |
+|------|----------|
+| Email | `admin@tolkapak.com` |
+| Пароль | `Tolkapak2026!` |
+
+### Docker Postgres (если нет локального)
+
+```bash
+docker run --name tolkapak-pg -e POSTGRES_USER=tolkapak -e POSTGRES_PASSWORD=tolkapak -e POSTGRES_DB=tolkapak -p 5432:5432 -d postgres:16
+```
+
+Затем в `.env`:
+
+```
+DATABASE_URL="postgresql://tolkapak:tolkapak@localhost:5432/tolkapak?schema=public"
+```
 
 ## Скрипты
 
 | Команда | Описание |
 |---------|----------|
 | `npm run dev` | Dev-сервер |
-| `npm run build` | Production build |
+| `npm run build` | Production build (+ migrate + seed) |
 | `npm run db:seed` | Тестовые данные |
 | `npm run mcp` | MCP Server (stdio) |
 | `npm test` | Unit-тесты |
@@ -62,6 +85,19 @@ npm run dev
 7. Финансы: расходы, подписки, зарплаты, валюты  
 8. Настройки, API-ключи, webhooks, журнал AI  
 
+## Структура (куда смотреть)
+
+| Путь | Что внутри |
+|------|------------|
+| `prisma/schema.prisma` | Модель данных |
+| `prisma/seed.ts` | Демо-данные |
+| `src/app/(app)/` | Страницы CRM |
+| `src/app/api/v1/` | REST API |
+| `src/components/` | UI shell и виджеты |
+| `src/lib/` | Auth, finance, follow-up, analytics |
+| `mcp/server.ts` | MCP для AI-агентов |
+| `docs/ai-integration/` | Документация AI |
+
 ## Развёртывание
 
-Совместимо с Vercel + managed PostgreSQL. Задайте `DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`.
+Совместимо с Vercel / Cursor Apps + managed PostgreSQL. Задайте `DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`.
