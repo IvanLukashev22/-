@@ -59,7 +59,7 @@ export default function SettingsPage() {
   async function createKey(e: FormEvent) {
     e.preventDefault();
     const created = await api<any>("/api/v1/api-keys", { method: "POST", json: keyForm });
-    setSecret(created.secret);
+    setSecret(created.apiKey || created.secret);
     toast({ title: "Ключ создан — сохраните секрет", tone: "success" });
     load();
   }

@@ -5,46 +5,54 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { PriorityBadge } from "@/components/shared/priority-badge";
 import { Spinner } from "@/components/ui/spinner";
+import { Empty } from "@/components/ui/empty";
 import { api } from "@/lib/client-api";
-import { formatMoney } from "@/lib/utils";
+import { formatDateTime, formatMoney, fullName } from "@/lib/utils";
+import type { Priority } from "@prisma/client";
 
 type CountryDetail = {
   id: string;
   name: string;
-  flagEmoji: string;
-  companies: Array<{ id: string; name: string; status: string; priority: string }>;
-  deals: Array<{ id: string; title: string; amount: string | number; currency: string; stage: string }>;
-  tasks: Array<{ id: string; title: string; dueAt: string; status: string }>;
-  activities: Array<{ id: string; subject?: string | null; type: string; company?: { name: string } }>;
-};
-
-type Stats = {
-  replyRate: number | null;
-  emailsSent: number;
-  linkedinSent: number;
-  replies: number;
-  wonDeals: number;
-  potentialAmount: number;
-  closedAmount: number;
-  formula?: { replyRate: string; sampleSize: number };
+  code: string;
+  flagEmoji?: string;
+  companies: Array<{
+    id: string;
+    name: string;
+    status: string;
+    priority: Priority;
+    contacts?: Array<{ firstName: string; lastName: string }>;
+    _count?: { activities: number; tasks: number; deals: number };
+  }>;
+  tasks: Array<{ id: string; title: string; dueAt: string; status: string; company?: { name: string } }>;
+  deals: Array<{
+    id: string;
+    title: string;
+    amount: number | string;
+    currency: string;
+    stage: string;
+    company?: { name: string };
+  }>;
+  activities: Array<{
+    id: string;
+    subject?: string | null;
+    type: string;
+    occurredAt: string;
+    company?: { id: string; name: string };
+  }>;
 };
 
 export default function CountryDetailPage() {
   const params = useParams<{ id: string }>();
-  const [country, setCountry] = useState<CountryDetail | null>(null);
-  const [stats, setStats] = useState<Stats | null>(null);
+  const [data, setData] = useState<CountryDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([
-      api<CountryDetail>(`/api/v1/countries/${params.id}`),
-      api<Stats>(`/api/v1/countries/${params.id}/statistics`),
-    ])
-      .then(([c, s]) => {
-        setCountry(c);
-        setStats(s);
-      })
+    setLoading(true);
+    api<CountryDetail>(`/api/v1/countries/${params.id}`)
+      .then(setData)
+      .catch(() => setData(null))
       .finally(() => setLoading(false));
   }, [params.id]);
 
@@ -56,58 +64,114 @@ export default function CountryDetailPage() {
     );
   }
 
-  if (!country) return <p>Страна не найдена</p>;
+  if (!data) {
+    return <Empty title="Страна не найдена" />;
+  }
 
   return (
-    <div className="animate-fadeUp space-y-4">
+    <div className="space-y-6">
       <PageHeader
-        title={`${country.flagEmoji} ${country.name}`}
-        description="Компании, коммуникации, задачи и конверсия по стране."
+        title={`${data.flagEmoji || ""} ${data.name}`}
+        description={`Код ${data.code} · компаний: ${data.companies.length}`}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="tk-card p-4">
-          <p className="text-xs text-ink/45">% ответов</p>
-          <p className="font-display text-3xl">{stats?.replyRate == null ? "—" : `${stats.replyRate.toFixed(1)}%`}</p>
-          <p className="mt-1 text-[10px] text-ink/40">n={stats?.formula?.sampleSize ?? 0}</p>
-        </div>
-        <div className="tk-card p-4">
-          <p className="text-xs text-ink/45">Email / LinkedIn</p>
-          <p className="font-display text-3xl">
-            {stats?.emailsSent ?? 0} / {stats?.linkedinSent ?? 0}
-          </p>
-        </div>
-        <div className="tk-lime-card p-4">
-          <p className="text-xs opacity-60">Потенциал</p>
-          <p className="font-display text-2xl">{formatMoney(stats?.potentialAmount || 0)}</p>
-        </div>
-        <div className="tk-card p-4">
-          <p className="text-xs text-ink/45">Закрыто</p>
-          <p className="font-display text-2xl">{formatMoney(stats?.closedAmount || 0)}</p>
-        </div>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <section className="tk-card p-5">
+          <h2 className="mb-4 font-display text-2xl">Компании</h2>
+          <div className="space-y-2">
+            {data.companies.length === 0 ? (
+              <Empty title="Нет компаний" />
+            ) : (
+              data.companies.map((c) => {
+                const contact = c.contacts?.[0];
+                return (
+                  <Link
+                    key={c.id}
+                    href={`/companies/${c.id}`}
+                    className="flex items-center justify-between rounded-2xl bg-soft/60 px-3 py-3 transition hover:bg-soft"
+                  >
+                    <div>
+                      <p className="font-medium">{c.name}</p>
+                      <p className="text-xs text-ink/45">
+                        {contact ? fullName(contact.firstName, contact.lastName) : "Без контакта"}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <PriorityBadge priority={c.priority} />
+                      <StatusBadge status={c.status} />
+                    </div>
+                  </Link>
+                );
+              })
+            )}
+          </div>
+        </section>
+
+        <section className="tk-card p-5">
+          <h2 className="mb-4 font-display text-2xl">Открытые задачи</h2>
+          <div className="space-y-2">
+            {data.tasks.length === 0 ? (
+              <Empty title="Нет задач" />
+            ) : (
+              data.tasks.map((t) => (
+                <div key={t.id} className="flex items-center justify-between rounded-2xl bg-soft/60 px-3 py-3">
+                  <div>
+                    <p className="text-sm font-medium">{t.title}</p>
+                    <p className="text-xs text-ink/45">
+                      {t.company?.name} · {formatDateTime(t.dueAt)}
+                    </p>
+                  </div>
+                  <StatusBadge status={t.status} kind="task" />
+                </div>
+              ))
+            )}
+          </div>
+        </section>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
         <section className="tk-card p-5">
-          <h3 className="mb-3 font-display text-xl">Компании</h3>
+          <h2 className="mb-4 font-display text-2xl">Сделки</h2>
           <div className="space-y-2">
-            {country.companies.map((c) => (
-              <Link key={c.id} href={`/companies/${c.id}`} className="flex items-center justify-between rounded-2xl bg-soft px-3 py-2">
-                <span>{c.name}</span>
-                <StatusBadge status={c.status} />
-              </Link>
-            ))}
+            {data.deals.length === 0 ? (
+              <Empty title="Нет сделок" />
+            ) : (
+              data.deals.map((d) => (
+                <div key={d.id} className="flex items-center justify-between rounded-2xl bg-soft/60 px-3 py-3">
+                  <div>
+                    <p className="text-sm font-medium">{d.title}</p>
+                    <p className="text-xs text-ink/45">{d.company?.name}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold">{formatMoney(Number(d.amount), d.currency)}</p>
+                    <StatusBadge status={d.stage} kind="deal" />
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </section>
+
         <section className="tk-card p-5">
-          <h3 className="mb-3 font-display text-xl">Сделки</h3>
+          <h2 className="mb-4 font-display text-2xl">Активность</h2>
           <div className="space-y-2">
-            {country.deals.map((d) => (
-              <div key={d.id} className="flex items-center justify-between rounded-2xl bg-soft px-3 py-2 text-sm">
-                <span>{d.title}</span>
-                <span>{formatMoney(Number(d.amount), d.currency)}</span>
-              </div>
-            ))}
+            {data.activities.length === 0 ? (
+              <Empty title="Нет событий" />
+            ) : (
+              data.activities.map((a) => (
+                <div key={a.id} className="rounded-2xl bg-soft/60 px-3 py-3">
+                  <p className="text-sm font-medium">{a.subject || a.type}</p>
+                  <p className="text-xs text-ink/45">
+                    {a.company ? (
+                      <Link href={`/companies/${a.company.id}`} className="hover:underline">
+                        {a.company.name}
+                      </Link>
+                    ) : null}{" "}
+                    · {formatDateTime(a.occurredAt)}
+                  </p>
+                </div>
+              ))
+            )}
           </div>
         </section>
       </div>
