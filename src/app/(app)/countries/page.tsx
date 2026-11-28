@@ -1,65 +1,96 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/shared/page-header";
-import { Spinner } from "@/components/ui/spinner";
+import { DataTable, type Column } from "@/components/shared/data-table";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { api } from "@/lib/client-api";
 
 type Country = {
   id: string;
   name: string;
   code: string;
-  flagEmoji: string;
-  _count?: { companies: number; deals: number; tasks: number };
+  flagEmoji?: string;
+  _count?: { companies: number; contacts: number; tasks: number; deals: number };
 };
 
 export default function CountriesPage() {
-  const [items, setItems] = useState<Country[]>([]);
+  const router = useRouter();
+  const [rows, setRows] = useState<Country[]>([]);
   const [loading, setLoading] = useState(true);
+  const [q, setQ] = useState("");
+
+  async function load() {
+    setLoading(true);
+    try {
+      const data = await api<Country[]>(`/api/v1/countries${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+      setRows(Array.isArray(data) ? data : []);
+    } catch {
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    api<{ items: Country[] }>("/api/v1/countries")
-      .then((d) => setItems(d.items || []))
-      .finally(() => setLoading(false));
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const columns: Column<Country>[] = useMemo(
+    () => [
+      {
+        key: "name",
+        header: "Страна",
+        render: (r) => (
+          <span className="font-semibold">
+            {r.flagEmoji} {r.name}
+          </span>
+        ),
+      },
+      { key: "code", header: "Код", render: (r) => r.code },
+      {
+        key: "companies",
+        header: "Компании",
+        render: (r) => r._count?.companies ?? 0,
+      },
+      {
+        key: "contacts",
+        header: "Контакты",
+        render: (r) => r._count?.contacts ?? 0,
+      },
+      {
+        key: "tasks",
+        header: "Задачи",
+        render: (r) => r._count?.tasks ?? 0,
+      },
+      {
+        key: "deals",
+        header: "Сделки",
+        render: (r) => r._count?.deals ?? 0,
+      },
+    ],
+    [],
+  );
+
   return (
-    <div className="animate-fadeUp space-y-4">
-      <PageHeader title="Страны" description="Географическое распределение работы Tolkapak." />
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <Spinner className="h-8 w-8" />
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((c) => (
-            <Link key={c.id} href={`/countries/${c.id}`} className="tk-card p-5 transition hover:-translate-y-0.5 hover:shadow-soft">
-              <div className="flex items-center gap-3">
-                <span className="text-3xl">{c.flagEmoji}</span>
-                <div>
-                  <p className="font-display text-xl">{c.name}</p>
-                  <p className="text-xs text-ink/45">{c.code}</p>
-                </div>
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
-                <div className="rounded-2xl bg-soft p-2">
-                  <p className="font-semibold">{c._count?.companies ?? 0}</p>
-                  <p className="text-[10px] text-ink/45">Компании</p>
-                </div>
-                <div className="rounded-2xl bg-soft p-2">
-                  <p className="font-semibold">{c._count?.deals ?? 0}</p>
-                  <p className="text-[10px] text-ink/45">Сделки</p>
-                </div>
-                <div className="rounded-2xl bg-soft p-2">
-                  <p className="font-semibold">{c._count?.tasks ?? 0}</p>
-                  <p className="text-[10px] text-ink/45">Задачи</p>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
+    <div>
+      <PageHeader title="Страны" description="Рынки и объёмы воронки по странам." />
+      <div className="mb-4 flex gap-3 rounded-[28px] bg-white p-4 shadow-card">
+        <Input placeholder="Поиск…" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-xs" />
+        <Button variant="dark" onClick={() => void load()}>
+          Найти
+        </Button>
+      </div>
+      <DataTable
+        columns={columns}
+        rows={rows}
+        loading={loading}
+        emptyTitle="Стран нет"
+        onRowClick={(r) => router.push(`/countries/${r.id}`)}
+      />
     </div>
   );
 }
