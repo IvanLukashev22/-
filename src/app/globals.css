@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #e5e5e5;
+  --foreground: #111111;
+  --ink: #050505;
+  --panel: #171717;
+  --lime: #d9f65a;
+  --lime-soft: #e8ff8a;
+  --danger: #ff5a7a;
+  --mid: #b8a4ff;
+  --cool: #7ec8ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  color: var(--foreground);
+  background:
+    radial-gradient(ellipse at top left, rgba(217, 246, 90, 0.18), transparent 40%),
+    radial-gradient(ellipse at bottom right, rgba(184, 164, 255, 0.16), transparent 35%),
+    var(--background);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c4c4c4;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@layer components {
+  .tk-card {
+    @apply rounded-[28px] bg-white shadow-card;
+  }
+
+  .tk-dark-card {
+    @apply rounded-[24px] bg-panel text-white shadow-soft;
+  }
+
+  .tk-lime-card {
+    @apply rounded-[24px] bg-lime text-ink shadow-soft;
+  }
+
+  .tk-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition hover:opacity-90 active:scale-[0.98];
+  }
+
+  .tk-btn-lime {
+    @apply tk-btn bg-lime text-ink;
+  }
+
+  .tk-btn-dark {
+    @apply tk-btn bg-ink text-white;
+  }
+
+  .tk-input {
+    @apply w-full rounded-2xl border border-black/5 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-lime focus:ring-2 focus:ring-lime/40;
+  }
+
+  .tk-badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+}

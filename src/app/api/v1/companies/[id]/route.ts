@@ -48,8 +48,21 @@ export async function PATCH(req: Request, ctx: Ctx) {
     const existing = await prisma.company.findUnique({ where: { id } });
     if (!existing) throw new ApiError(404, "Компания не найдена");
 
-    const { contactFirstName, contactLastName, contactTitle, contactEmail, contactLinkedin, email, status, ...rest } =
-      body;
+    const {
+      contactFirstName: _cf,
+      contactLastName: _cl,
+      contactTitle: _ct,
+      contactEmail: _ce,
+      contactLinkedin: _cli,
+      email,
+      status,
+      ...rest
+    } = body;
+    void _cf;
+    void _cl;
+    void _ct;
+    void _ce;
+    void _cli;
 
     const company = await prisma.company.update({
       where: { id },
