@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Building2,
   CheckSquare,
@@ -37,16 +38,16 @@ type DashboardData = {
     subject?: string;
     occurredAt?: string;
     statusAfter?: string;
-    company?: { name: string };
+    company?: { id?: string; name: string };
   }>;
   upcomingTasks?: Array<{ id: string; title: string; dueAt?: string; status?: string }>;
 };
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [period, setPeriod] = useState<PeriodKey>("30d");
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [focus, setFocus] = useState<"companies" | "leads" | "tasks" | "outreach">("companies");
 
   useEffect(() => {
     setLoading(true);
@@ -68,12 +69,13 @@ export default function DashboardPage() {
   );
 
   const pieData = useMemo(
-    () => [
-      { label: "Email", value: stats.emailsSent || 0 },
-      { label: "LinkedIn", value: stats.linkedinSent || 0 },
-      { label: "Ответы", value: stats.replies || 0 },
-      { label: "Follow-up", value: stats.followUps || 0 },
-    ].filter((x) => x.value > 0),
+    () =>
+      [
+        { label: "Email", value: stats.emailsSent || 0 },
+        { label: "LinkedIn", value: stats.linkedinSent || 0 },
+        { label: "Ответы", value: stats.replies || 0 },
+        { label: "Follow-up", value: stats.followUps || 0 },
+      ].filter((x) => x.value > 0),
     [stats],
   );
 
@@ -97,8 +99,7 @@ export default function DashboardPage() {
               value={stats.companies ?? "—"}
               hint="В базе"
               accent="white"
-              active={focus === "companies"}
-              onClick={() => setFocus("companies")}
+              onClick={() => router.push("/companies")}
               icon={<Building2 className="h-4 w-4 opacity-40" />}
             />
             <StatCard
@@ -106,8 +107,7 @@ export default function DashboardPage() {
               value={stats.newLeads ?? "—"}
               hint="NEW_LEAD"
               accent="lime"
-              active={focus === "leads"}
-              onClick={() => setFocus("leads")}
+              onClick={() => router.push("/leads")}
               icon={<Users className="h-4 w-4 opacity-50" />}
             />
             <StatCard
@@ -115,8 +115,7 @@ export default function DashboardPage() {
               value={stats.followUps ?? "—"}
               hint="Активные задачи"
               accent="cool"
-              active={focus === "tasks"}
-              onClick={() => setFocus("tasks")}
+              onClick={() => router.push("/follow-up")}
               icon={<CheckSquare className="h-4 w-4 opacity-50" />}
             />
             <StatCard
@@ -124,9 +123,35 @@ export default function DashboardPage() {
               value={(stats.emailsSent || 0) + (stats.linkedinSent || 0) || "—"}
               hint="Email + LinkedIn"
               accent="mid"
-              active={focus === "outreach"}
-              onClick={() => setFocus("outreach")}
+              onClick={() => router.push("/activities")}
               icon={<Mail className="h-4 w-4 opacity-50" />}
+            />
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label="Ответы"
+              value={stats.replies ?? "—"}
+              accent="white"
+              onClick={() => router.push("/activities")}
+            />
+            <StatCard
+              label="Переговоры"
+              value={stats.negotiations ?? "—"}
+              accent="lime"
+              onClick={() => router.push("/companies?status=NEGOTIATION")}
+            />
+            <StatCard
+              label="Успешные сделки"
+              value={stats.wonDeals ?? "—"}
+              accent="cool"
+              onClick={() => router.push("/deals")}
+            />
+            <StatCard
+              label="Email отправлено"
+              value={stats.emailsSent ?? "—"}
+              accent="mid"
+              onClick={() => router.push("/activities")}
             />
           </div>
 
@@ -162,7 +187,11 @@ export default function DashboardPage() {
                   <Empty title="Нет событий" description="Активность появится по мере работы с CRM." />
                 ) : (
                   (data?.recentActivities || []).slice(0, 6).map((a) => (
-                    <div key={a.id} className="flex items-start justify-between gap-3 rounded-2xl bg-soft/60 px-3 py-3">
+                    <Link
+                      key={a.id}
+                      href={a.company?.id ? `/companies/${a.company.id}` : "/activities"}
+                      className="flex items-start justify-between gap-3 rounded-2xl bg-soft/60 px-3 py-3 transition hover:bg-soft"
+                    >
                       <div>
                         <p className="text-sm font-medium">{a.subject || a.description || "Событие"}</p>
                         <p className="text-xs text-ink/45">
@@ -171,7 +200,7 @@ export default function DashboardPage() {
                         </p>
                       </div>
                       {a.statusAfter ? <StatusBadge status={a.statusAfter} /> : null}
-                    </div>
+                    </Link>
                   ))
                 )}
               </div>

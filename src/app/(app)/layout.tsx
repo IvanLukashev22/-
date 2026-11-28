@@ -84,13 +84,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       .then(([companiesData, dashboard]) => {
         const rows = Array.isArray(companiesData) ? companiesData : companiesData.items || [];
         const stats = dashboard?.stats;
-        const assigned = rows.filter((c) => c.managerId || c.managerId === undefined).length;
 
         setMetrics({
           worklist: stats?.followUps ?? rows.length,
           newLeads: stats?.newLeads ?? rows.filter((c) => c.status === "NEW_LEAD").length,
           updates: (stats?.emailsSent ?? 0) + (stats?.linkedinSent ?? 0) + (stats?.replies ?? 0),
-          assigned: stats?.followUps ?? assigned,
+          assigned: rows.filter((c) => Boolean(c.managerId)).length || stats?.followUps || 0,
         });
 
         setWorklist(

@@ -9,6 +9,7 @@ import { SimpleBarChart, SimpleLineChart } from "@/components/charts/simple-char
 import { Spinner } from "@/components/ui/spinner";
 import { Empty } from "@/components/ui/empty";
 import { api } from "@/lib/client-api";
+import { periodToQuery } from "@/lib/period";
 
 type DashboardData = {
   stats: {
@@ -34,17 +35,6 @@ type CountryRow = {
   potentialAmount: number;
 };
 
-function periodQuery(period: PeriodKey) {
-  if (period === "all") return "";
-  const to = new Date();
-  const from = new Date();
-  if (period === "7d") from.setDate(from.getDate() - 7);
-  else if (period === "30d") from.setDate(from.getDate() - 30);
-  else if (period === "90d") from.setDate(from.getDate() - 90);
-  else if (period === "ytd") from.setMonth(0, 1);
-  return `from=${from.toISOString()}&to=${to.toISOString()}`;
-}
-
 export default function AnalyticsPage() {
   const [period, setPeriod] = useState<PeriodKey>("30d");
   const [dash, setDash] = useState<DashboardData | null>(null);
@@ -53,7 +43,7 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     setLoading(true);
-    const q = periodQuery(period);
+    const q = periodToQuery(period);
     Promise.all([
       api<DashboardData>(`/api/v1/analytics/dashboard${q ? `?${q}` : ""}`),
       api<CountryRow[]>(`/api/v1/analytics/countries${q ? `?${q}` : ""}`),

@@ -16,6 +16,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Empty } from "@/components/ui/empty";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/client-api";
+import { periodToQuery } from "@/lib/period";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
 
 type Tab = "dashboard" | "expenses" | "subscriptions" | "salaries" | "employees";
@@ -70,17 +71,6 @@ type Employee = {
   currency: string;
 };
 
-function periodQuery(period: PeriodKey) {
-  if (period === "all") return "";
-  const to = new Date();
-  const from = new Date();
-  if (period === "7d") from.setDate(from.getDate() - 7);
-  else if (period === "30d") from.setDate(from.getDate() - 30);
-  else if (period === "90d") from.setDate(from.getDate() - 90);
-  else if (period === "ytd") from.setMonth(0, 1);
-  return `from=${from.toISOString()}&to=${to.toISOString()}`;
-}
-
 export default function FinancePage() {
   const { toast } = useToast();
   const [tab, setTab] = useState<Tab>("dashboard");
@@ -126,7 +116,7 @@ export default function FinancePage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const q = periodQuery(period);
+    const q = periodToQuery(period);
     try {
       if (tab === "dashboard") {
         const data = await api<FinanceStats>(`/api/v1/finance/statistics${q ? `?${q}` : ""}`);

@@ -7,6 +7,7 @@ import { PeriodFilter, type PeriodKey } from "@/components/shared/period-filter"
 import { Spinner } from "@/components/ui/spinner";
 import { Empty } from "@/components/ui/empty";
 import { api } from "@/lib/client-api";
+import { periodToQuery } from "@/lib/period";
 import { cn, formatMoney } from "@/lib/utils";
 
 type CountryStats = {
@@ -40,17 +41,6 @@ type SortKey =
   | "wonDeals"
   | "potentialAmount";
 
-function periodQuery(period: PeriodKey) {
-  if (period === "all") return "";
-  const to = new Date();
-  const from = new Date();
-  if (period === "7d") from.setDate(from.getDate() - 7);
-  else if (period === "30d") from.setDate(from.getDate() - 30);
-  else if (period === "90d") from.setDate(from.getDate() - 90);
-  else if (period === "ytd") from.setMonth(0, 1);
-  return `from=${from.toISOString()}&to=${to.toISOString()}`;
-}
-
 export default function AnalyticsCountriesPage() {
   const [period, setPeriod] = useState<PeriodKey>("30d");
   const [rows, setRows] = useState<CountryStats[]>([]);
@@ -60,7 +50,7 @@ export default function AnalyticsCountriesPage() {
 
   useEffect(() => {
     setLoading(true);
-    const q = periodQuery(period);
+    const q = periodToQuery(period);
     api<CountryStats[]>(`/api/v1/analytics/countries${q ? `?${q}` : ""}`)
       .then((d) => setRows(Array.isArray(d) ? d : []))
       .catch(() => setRows([]))
