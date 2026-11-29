@@ -11,7 +11,7 @@ export default {
       colors: {
         ink: "#050505",
         panel: "#171717",
-        soft: "#E5E5E5",
+        soft: "#F2F2F2",
         lime: "#D9F65A",
         "lime-soft": "#E8FF8A",
         danger: "#FF5A7A",
@@ -20,7 +20,7 @@ export default {
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        display: ["var(--font-display)", "Georgia", "serif"],
+        display: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       borderRadius: {
         "2.5xl": "1.25rem",
@@ -29,7 +29,7 @@ export default {
       },
       boxShadow: {
         soft: "0 10px 40px rgba(0,0,0,0.08)",
-        card: "0 8px 30px rgba(0,0,0,0.06)",
+        card: "0 8px 28px rgba(0,0,0,0.06)",
       },
       keyframes: {
         fadeUp: {

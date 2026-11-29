@@ -170,7 +170,7 @@ export default function DealsPage() {
                           {d.company.country?.flagEmoji} {d.company.name}
                         </Link>
                       ) : null}
-                      <p className="mt-2 font-display text-lg">
+                      <p className="mt-2 font-bold tracking-tight text-lg">
                         {formatMoney(Number(d.amount), d.currency || "EUR")}
                       </p>
                     </div>

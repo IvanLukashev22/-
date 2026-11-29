@@ -51,7 +51,7 @@ export function Modal({
         )}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
-          {title ? <h2 className="font-display text-2xl text-ink">{title}</h2> : <span />}
+          {title ? <h2 className="font-bold tracking-tight text-2xl text-ink">{title}</h2> : <span />}
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Закрыть">
             <X className="h-5 w-5" />
           </Button>

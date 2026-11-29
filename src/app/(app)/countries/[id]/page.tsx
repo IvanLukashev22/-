@@ -77,7 +77,7 @@ export default function CountryDetailPage() {
 
       <div className="grid gap-4 xl:grid-cols-2">
         <section className="tk-card p-5">
-          <h2 className="mb-4 font-display text-2xl">Компании</h2>
+          <h2 className="mb-4 font-bold tracking-tight text-2xl">Компании</h2>
           <div className="space-y-2">
             {data.companies.length === 0 ? (
               <Empty title="Нет компаний" />
@@ -108,7 +108,7 @@ export default function CountryDetailPage() {
         </section>
 
         <section className="tk-card p-5">
-          <h2 className="mb-4 font-display text-2xl">Открытые задачи</h2>
+          <h2 className="mb-4 font-bold tracking-tight text-2xl">Открытые задачи</h2>
           <div className="space-y-2">
             {data.tasks.length === 0 ? (
               <Empty title="Нет задач" />
@@ -131,7 +131,7 @@ export default function CountryDetailPage() {
 
       <div className="grid gap-4 xl:grid-cols-2">
         <section className="tk-card p-5">
-          <h2 className="mb-4 font-display text-2xl">Сделки</h2>
+          <h2 className="mb-4 font-bold tracking-tight text-2xl">Сделки</h2>
           <div className="space-y-2">
             {data.deals.length === 0 ? (
               <Empty title="Нет сделок" />
@@ -153,7 +153,7 @@ export default function CountryDetailPage() {
         </section>
 
         <section className="tk-card p-5">
-          <h2 className="mb-4 font-display text-2xl">Активность</h2>
+          <h2 className="mb-4 font-bold tracking-tight text-2xl">Активность</h2>
           <div className="space-y-2">
             {data.activities.length === 0 ? (
               <Empty title="Нет событий" />

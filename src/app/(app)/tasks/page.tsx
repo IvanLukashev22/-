@@ -296,7 +296,7 @@ export default function TasksPage() {
             <Button variant="outline" onClick={() => setMonth((m) => addDays(startOfMonth(m), -1))}>
               ←
             </Button>
-            <h3 className="font-display text-xl capitalize">
+            <h3 className="font-bold tracking-tight text-xl capitalize">
               {format(month, "LLLL yyyy", { locale: ru })}
             </h3>
             <Button variant="outline" onClick={() => setMonth((m) => addDays(endOfMonth(m), 1))}>

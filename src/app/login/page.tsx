@@ -37,18 +37,18 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(217,246,90,0.35),transparent_45%),radial-gradient(ellipse_at_bottom_right,rgba(184,164,255,0.28),transparent_40%),#E5E5E5]" />
-      <div className="absolute -left-20 top-20 h-64 w-64 rounded-full bg-lime/40 blur-3xl" />
-      <div className="absolute -right-16 bottom-10 h-72 w-72 rounded-full bg-mid/30 blur-3xl" />
+      <div className="absolute inset-0 bg-soft" />
+      <div className="absolute -left-20 top-20 h-64 w-64 rounded-full bg-lime/35 blur-3xl" />
+      <div className="absolute -right-16 bottom-10 h-72 w-72 rounded-full bg-mid/25 blur-3xl" />
 
-      <div className="relative z-10 grid w-full max-w-5xl overflow-hidden rounded-[36px] bg-white/70 shadow-soft backdrop-blur md:grid-cols-[1.1fr_0.9fr]">
+      <div className="relative z-10 grid w-full max-w-5xl overflow-hidden rounded-[36px] bg-white shadow-soft md:grid-cols-[1.1fr_0.9fr]">
         <div className="relative hidden bg-ink p-10 text-white md:flex md:flex-col md:justify-between">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-lime text-ink">
             <Asterisk className="h-7 w-7" strokeWidth={2.5} />
           </div>
           <div>
             <p className="mb-3 text-sm uppercase tracking-[0.2em] text-white/40">Tolkapak</p>
-            <h1 className="font-display text-5xl leading-tight">
+            <h1 className="font-bold tracking-tight text-5xl leading-tight">
               CRM для<br />экспортных<br />продаж
             </h1>
             <p className="mt-4 max-w-sm text-sm text-white/55">
@@ -66,9 +66,9 @@ export default function LoginPage() {
             <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-lime">
               <Asterisk className="h-6 w-6" />
             </div>
-            <h1 className="font-display text-3xl">Tolkapak CRM</h1>
+            <h1 className="font-bold tracking-tight text-3xl">Tolkapak CRM</h1>
           </div>
-          <h2 className="font-display text-3xl text-ink">Вход</h2>
+          <h2 className="font-bold tracking-tight text-3xl text-ink">Вход</h2>
           <p className="mt-2 text-sm text-ink/50">Войдите, чтобы открыть рабочее пространство.</p>
 
           <label className="mt-8 block text-xs font-semibold uppercase tracking-wide text-ink/40">

@@ -53,21 +53,21 @@ export function IconRail({
     .toUpperCase();
 
   return (
-    <aside className="flex h-full w-[72px] shrink-0 flex-col items-center bg-ink py-4 text-white">
+    <aside className="flex h-full w-[72px] shrink-0 flex-col items-center bg-ink py-5 text-white">
       <Link
         href="/"
-        className="mb-5 flex h-11 w-11 items-center justify-center rounded-full bg-lime text-ink transition hover:scale-105"
+        className="mb-6 flex h-12 w-12 items-center justify-center rounded-full bg-lime text-ink transition hover:scale-105"
         aria-label="Tolkapak"
       >
-        <Asterisk className="h-6 w-6" strokeWidth={2.5} />
+        <Asterisk className="h-7 w-7" strokeWidth={2.75} />
       </Link>
 
-      <nav className="flex flex-1 flex-col items-center gap-2 overflow-y-auto px-2">
+      <nav className="flex flex-1 flex-col items-center gap-1.5 overflow-y-auto px-2">
         {navItems.map((item) => {
           const Icon = iconMap[item.icon] || LayoutDashboard;
           const active =
             item.href === "/"
-              ? pathname === "/"
+              ? pathname === "/" || pathname.startsWith("/companies/")
               : pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
@@ -76,19 +76,19 @@ export function IconRail({
               title={item.label}
               className={cn(
                 "flex h-11 w-11 items-center justify-center rounded-full transition",
-                active ? "bg-lime text-ink shadow-soft" : "text-white/55 hover:bg-white/10 hover:text-white",
+                active ? "bg-lime text-ink" : "text-white/50 hover:bg-white/10 hover:text-white",
               )}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
             </Link>
           );
         })}
       </nav>
 
-      <div className="mt-3 flex flex-col items-center gap-3">
+      <div className="mt-3 flex flex-col items-center gap-3 pb-1">
         <NotificationBell />
         <div
-          className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-white/15 text-xs font-semibold"
+          className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-white/10 text-[11px] font-bold tracking-wide"
           title={userName || "Пользователь"}
         >
           {avatarUrl ? (

@@ -324,7 +324,7 @@ export default function FinancePage() {
               <StatCard label="Итого" value={formatMoney(stats.grandTotal, stats.base)} accent="mid" />
             </div>
             <section className="tk-card p-5">
-              <h2 className="mb-4 font-display text-2xl">По категориям</h2>
+              <h2 className="mb-4 font-bold tracking-tight text-2xl">По категориям</h2>
               {stats.byCategory.length ? (
                 <SimplePieChart
                   data={stats.byCategory.map((c) => ({ label: c.name, value: c.total }))}

@@ -301,7 +301,7 @@ export default function SettingsPage() {
 
       {!loading && tab === "followup" && followup ? (
         <div className="tk-card max-w-2xl space-y-4 p-5">
-          <h2 className="font-display text-2xl">Параметры Follow-up</h2>
+          <h2 className="font-bold tracking-tight text-2xl">Параметры Follow-up</h2>
           {(
             [
               ["autoCreate", "Автосоздание"],
@@ -408,7 +408,7 @@ export default function SettingsPage() {
       {!loading && tab === "demo" ? (
         <div className="grid gap-4 md:grid-cols-2">
           <div className="tk-card space-y-3 p-5">
-            <h2 className="font-display text-2xl">Очистить демо</h2>
+            <h2 className="font-bold tracking-tight text-2xl">Очистить демо</h2>
             <p className="text-sm text-ink/55">
               Удалит все записи с флагом isDemo (компании, контакты, задачи, сделки, финансы).
             </p>
@@ -417,7 +417,7 @@ export default function SettingsPage() {
             </Button>
           </div>
           <div className="tk-card space-y-3 p-5">
-            <h2 className="font-display text-2xl">Сессия</h2>
+            <h2 className="font-bold tracking-tight text-2xl">Сессия</h2>
             <p className="text-sm text-ink/55">Выйти из аккаунта Tolkapak CRM.</p>
             <Button variant="dark" onClick={() => void logout()}>
               <LogOut className="h-4 w-4" /> Выйти

@@ -111,18 +111,18 @@ export default function AnalyticsPage() {
 
           <div className="grid gap-4 xl:grid-cols-2">
             <section className="tk-card p-5">
-              <h2 className="mb-4 font-display text-2xl">Динамика</h2>
+              <h2 className="mb-4 font-bold tracking-tight text-2xl">Динамика</h2>
               {lineData.length ? <SimpleLineChart data={lineData} /> : <Empty title="Нет данных" />}
             </section>
             <section className="tk-card p-5">
-              <h2 className="mb-4 font-display text-2xl">Компании по странам</h2>
+              <h2 className="mb-4 font-bold tracking-tight text-2xl">Компании по странам</h2>
               {countryBars.length ? <SimpleBarChart data={countryBars} /> : <Empty title="Нет данных" />}
             </section>
           </div>
 
           <section className="tk-card overflow-hidden p-0">
             <div className="flex items-center justify-between border-b border-black/5 px-5 py-4">
-              <h2 className="font-display text-2xl">Топ стран</h2>
+              <h2 className="font-bold tracking-tight text-2xl">Топ стран</h2>
               <Link href="/analytics/countries" className="text-sm text-ink/50 hover:text-ink">
                 Полная таблица →
               </Link>

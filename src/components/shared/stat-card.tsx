@@ -44,7 +44,7 @@ export function StatCard({
         <p className="text-sm opacity-60">{label}</p>
         {icon}
       </div>
-      <p className="font-display text-3xl leading-none">{value}</p>
+      <p className="font-bold tracking-tight text-3xl leading-none">{value}</p>
       {hint ? <p className="mt-2 text-xs opacity-55">{hint}</p> : null}
     </button>
   );

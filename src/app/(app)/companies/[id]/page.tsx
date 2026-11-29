@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import {
-  Briefcase,
   Calendar,
   Check,
   CheckSquare,
   Filter,
+  Image as ImageIcon,
   Link2,
   Mail,
+  MessageCircle,
   MoreHorizontal,
   Phone,
   Plus,
@@ -96,7 +97,6 @@ type CompanyDetail = {
 };
 
 const tabs = [
-  { id: "deal", label: "Сделка", icon: Briefcase },
   { id: "summary", label: "Сводка" },
   { id: "analytics", label: "Аналитика" },
   { id: "details", label: "Детали" },
@@ -104,14 +104,17 @@ const tabs = [
   { id: "history", label: "История" },
 ] as const;
 
-type ComposerMode = "call" | "email" | "linkedin" | "activity" | "task" | "status" | "comment";
+type ComposerMode = "call" | "chat" | "email" | "calendar" | "add" | "linkedin" | "activity" | "task" | "status" | "comment";
 
 const composerMeta: Record<
-  ComposerMode,
+  string,
   { type: ActivityType; channel: "PHONE" | "EMAIL" | "LINKEDIN" | "INTERNAL"; subject: string }
 > = {
   call: { type: "PHONE_CALL", channel: "PHONE", subject: "Телефонный звонок" },
+  chat: { type: "INTERNAL_COMMENT", channel: "INTERNAL", subject: "Сообщение" },
   email: { type: "EMAIL_SENT", channel: "EMAIL", subject: "Email отправлен" },
+  calendar: { type: "VIDEO_MEETING", channel: "INTERNAL", subject: "Встреча" },
+  add: { type: "OTHER", channel: "INTERNAL", subject: "Активность" },
   linkedin: { type: "LINKEDIN_SENT", channel: "LINKEDIN", subject: "LinkedIn сообщение" },
   activity: { type: "OTHER", channel: "INTERNAL", subject: "Активность" },
   task: { type: "INTERNAL_COMMENT", channel: "INTERNAL", subject: "Задача" },
@@ -131,6 +134,7 @@ export default function CompanyCardPage() {
   const [statusOpen, setStatusOpen] = useState(false);
   const [taskOpen, setTaskOpen] = useState(false);
   const [nextStatus, setNextStatus] = useState<string>("");
+  const [compareSide, setCompareSide] = useState<"us" | "them">("us");
   const [taskForm, setTaskForm] = useState({
     title: "",
     type: "FOLLOW_UP" as TaskType,
@@ -165,7 +169,9 @@ export default function CompanyCardPage() {
   const openTasks = (company?.tasks || []).filter((t) => t.status !== "DONE" && t.status !== "CANCELLED");
   const task = openTasks[0] || company?.tasks?.[0];
 
-  async function sendActivity(override?: Partial<{ type: ActivityType; channel: string; subject: string; description: string; statusAfter?: string }>) {
+  async function sendActivity(
+    override?: Partial<{ type: ActivityType; channel: string; subject: string; description: string; statusAfter?: string }>,
+  ) {
     if (!company) return;
     const meta = composerMeta[activeAction] || composerMeta.comment;
     const description = override?.description ?? message;
@@ -201,10 +207,7 @@ export default function CompanyCardPage() {
   async function updateStatus(status: string) {
     if (!company) return;
     try {
-      await api(`/api/v1/companies/${company.id}`, {
-        method: "PATCH",
-        json: { status },
-      });
+      await api(`/api/v1/companies/${company.id}`, { method: "PATCH", json: { status } });
       toast({ title: "Статус обновлён", tone: "success" });
       setStatusOpen(false);
       await load();
@@ -247,10 +250,7 @@ export default function CompanyCardPage() {
   async function completeTask() {
     if (!task) return;
     try {
-      await api(`/api/v1/tasks/${task.id}`, {
-        method: "PATCH",
-        json: { status: "DONE" },
-      });
+      await api(`/api/v1/tasks/${task.id}`, { method: "PATCH", json: { status: "DONE" } });
       toast({ title: "Задача выполнена", tone: "success" });
       await load();
     } catch (e) {
@@ -283,7 +283,7 @@ export default function CompanyCardPage() {
       setStatusOpen(true);
       return;
     }
-    if (id === "task") {
+    if (id === "task" || id === "add") {
       setTaskOpen(true);
       return;
     }
@@ -305,13 +305,17 @@ export default function CompanyCardPage() {
       });
       return;
     }
-    if (id === "linkedin") {
+    if (id === "calendar") {
       void sendActivity({
-        type: "LINKEDIN_SENT",
-        channel: "LINKEDIN",
-        subject: "LinkedIn сообщение",
-        description: "Сообщение отправлено в LinkedIn",
+        type: "VIDEO_MEETING",
+        channel: "INTERNAL",
+        subject: "Встреча запланирована",
+        description: "Встреча добавлена в календарь",
       });
+      return;
+    }
+    if (id === "chat") {
+      setActiveAction("comment");
     }
   }
 
@@ -328,89 +332,95 @@ export default function CompanyCardPage() {
   }
 
   const displayName = contact ? fullName(contact.firstName, contact.lastName) : company.name;
+  const initials = displayName
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   const actions: { id: ComposerMode; icon: typeof Phone; label: string }[] = [
     { id: "call", icon: Phone, label: "Звонок" },
+    { id: "chat", icon: MessageCircle, label: "Чат" },
     { id: "email", icon: Mail, label: "Email" },
-    { id: "linkedin", icon: Link2, label: "LinkedIn" },
-    { id: "activity", icon: Activity, label: "Активность" },
-    { id: "task", icon: CheckSquare, label: "Задача" },
-    { id: "status", icon: Check, label: "Статус" },
+    { id: "calendar", icon: Calendar, label: "Календарь" },
+    { id: "add", icon: Plus, label: "Добавить" },
   ];
 
+  const chatMessages = (company.activities || [])
+    .filter((a) => a.type === "INTERNAL_COMMENT" || a.channel === "INTERNAL" || a.type === "EMAIL_RECEIVED")
+    .slice(0, 8)
+    .reverse();
+
+  const timeline = (company.activities || []).slice(0, 8);
+
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="min-w-0 space-y-4">
-        <section className="tk-card relative overflow-hidden p-5 md:p-6 animate-fadeUp">
+    <div className="grid h-full min-h-0 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="flex min-h-0 min-w-0 flex-col gap-3">
+        {/* Header card — matches reference profile block */}
+        <section className="tk-card relative overflow-hidden px-5 py-5 md:px-6 md:py-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-            <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft text-2xl font-bold text-ink/40">
-              {displayName
-                .split(" ")
-                .map((p) => p[0])
-                .join("")
-                .slice(0, 2)
-                .toUpperCase()}
+            <div className="flex h-[112px] w-[112px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-lime via-soft to-mid text-[28px] font-extrabold text-ink/50 shadow-card">
+              {initials}
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h1 className="font-display text-3xl text-ink md:text-4xl">{displayName}</h1>
-                  <div className="mt-3 grid gap-x-8 gap-y-1 text-sm text-ink/65 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <h1 className="text-[32px] font-extrabold leading-none tracking-tight text-ink md:text-[36px]">
+                    {displayName}
+                  </h1>
+                  <div className="mt-4 grid max-w-2xl gap-x-10 gap-y-1.5 text-[13px] text-ink/65 sm:grid-cols-2">
                     <Meta
                       label="Должность"
                       value={
                         contact?.title
-                          ? `${contact.title}${company.employeeCount ? ` — ${company.name} (${company.employeeCount})` : ` — ${company.name}`}`
+                          ? `${contact.title} — ${company.name}${company.employeeCount ? ` (${company.employeeCount})` : ""}`
                           : company.name
                       }
                     />
                     <Meta label="Телефон" value={contact?.phone || company.phone || "—"} />
                     <Meta
                       label="Адрес"
-                      value={
-                        [company.address, company.city, company.country?.name].filter(Boolean).join(", ") || "—"
-                      }
+                      value={[company.address, company.city, company.country?.name].filter(Boolean).join(", ") || "—"}
                     />
                     <Meta label="Email" value={contact?.email || company.email || "—"} />
                   </div>
                 </div>
 
-                <div className="flex flex-col items-end gap-2">
+                <div className="flex flex-col items-end gap-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-ink/40">Менеджер</span>
-                    <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-soft text-xs font-semibold">
+                    <span className="text-[11px] font-medium uppercase tracking-wide text-ink/35">Менеджер</span>
+                    <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-soft text-[11px] font-bold">
                       {(company.manager?.name || "TK")
                         .split(" ")
                         .map((p) => p[0])
                         .join("")
                         .slice(0, 2)}
                     </div>
-                    <span className="text-sm font-medium">{company.manager?.name || "Без менеджера"}</span>
+                    <span className="text-sm font-semibold">{company.manager?.name || "Без менеджера"}</span>
                     <button type="button" className="rounded-full p-2 hover:bg-soft" aria-label="Ещё">
-                      <MoreHorizontal className="h-4 w-4 text-ink/40" />
+                      <MoreHorizontal className="h-4 w-4 text-ink/35" />
                     </button>
                   </div>
                   <div className="flex flex-wrap justify-end gap-2">
                     <PriorityBadge priority={company.priority} />
-                    <StatusBadge status={company.status} />
+                    <span className="tk-badge bg-lime text-ink">{companyStatusLabels[company.status]}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-5 inline-flex flex-wrap gap-2 rounded-full bg-soft/80 p-2 backdrop-blur">
+              {/* Circular lime quick actions — reference style */}
+              <div className="mt-5 flex flex-wrap gap-2.5">
                 {actions.map((a) => (
                   <button
                     key={a.id}
                     type="button"
                     title={a.label}
                     onClick={() => handleQuickAction(a.id)}
-                    className={cn(
-                      "flex h-11 w-11 items-center justify-center rounded-full transition",
-                      activeAction === a.id ? "bg-lime text-ink shadow-card" : "bg-white/70 text-ink/55 hover:bg-white",
-                    )}
+                    className="flex h-12 w-12 items-center justify-center rounded-full bg-lime text-ink shadow-card transition hover:bg-lime-soft active:scale-95"
                   >
-                    <a.icon className="h-4 w-4" />
+                    <a.icon className="h-[18px] w-[18px]" strokeWidth={2} />
                   </button>
                 ))}
               </div>
@@ -418,67 +428,77 @@ export default function CompanyCardPage() {
           </div>
         </section>
 
-        <div className="flex flex-wrap items-center gap-1 border-b border-black/5 px-1">
+        {/* Tabs */}
+        <div className="flex flex-wrap items-center gap-1 px-1">
           {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
               className={cn(
-                "inline-flex items-center gap-2 px-3 py-3 text-sm font-medium transition",
-                tab === t.id ? "border-b-2 border-ink text-ink" : "text-ink/40 hover:text-ink/70",
+                "px-3.5 py-2.5 text-[14px] font-semibold transition",
+                tab === t.id ? "text-ink" : "text-ink/35 hover:text-ink/65",
               )}
             >
-              {"icon" in t && t.icon ? <t.icon className="h-4 w-4" /> : null}
               {t.label}
-              {t.id === "deal" && deal ? <span className="text-ink/35">#{deal.id.slice(-8)}</span> : null}
             </button>
           ))}
         </div>
 
-        <section className="space-y-3">
+        {/* Timeline + composer */}
+        <section className="flex min-h-0 flex-1 flex-col gap-3">
           <div className="flex justify-center">
-            <div className="inline-flex items-center gap-1 rounded-full bg-white p-1 shadow-card">
-              <button type="button" className="rounded-full p-2 hover:bg-soft" title="Фильтр">
-                <Filter className="h-4 w-4 text-ink/45" />
+            <div className="inline-flex items-center gap-0.5 rounded-full bg-white p-1 shadow-card">
+              <button type="button" className="rounded-full p-2.5 hover:bg-soft" title="Фильтр">
+                <Filter className="h-4 w-4 text-ink/40" />
               </button>
-              <button type="button" className="rounded-full p-2 hover:bg-soft" title="Календарь">
-                <Calendar className="h-4 w-4 text-ink/45" />
+              <button type="button" className="rounded-full p-2.5 hover:bg-soft" title="Календарь">
+                <Calendar className="h-4 w-4 text-ink/40" />
               </button>
-              <button type="button" className="rounded-full p-2 hover:bg-soft" title="Поиск">
-                <Search className="h-4 w-4 text-ink/45" />
+              <button type="button" className="rounded-full p-2.5 hover:bg-soft" title="Поиск">
+                <Search className="h-4 w-4 text-ink/40" />
               </button>
             </div>
           </div>
 
-          {(tab === "deal" || tab === "history" || tab === "summary") && (
-            <div className="space-y-2">
-              {(company.activities || []).length === 0 ? (
+          {(tab === "summary" || tab === "history") && (
+            <div className="relative space-y-0 px-2">
+              {timeline.length === 0 ? (
                 <Empty title="Нет активности" description="Добавьте звонок, письмо или комментарий." />
               ) : (
-                (company.activities || []).map((a) => (
-                  <div
-                    key={a.id}
-                    className="flex items-center gap-4 rounded-[24px] bg-white px-4 py-3 shadow-card animate-fadeUp"
-                  >
-                    <div className="w-28 shrink-0 text-xs text-ink/40">{formatDate(a.occurredAt, "d MMM")}</div>
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft">
+                timeline.map((a, idx) => (
+                  <div key={a.id} className="relative flex gap-4 pb-4">
+                    {idx < timeline.length - 1 ? (
+                      <span className="absolute left-[71px] top-10 bottom-0 w-px bg-black/10" />
+                    ) : null}
+                    <div className="w-14 shrink-0 pt-3 text-right text-[11px] font-medium text-ink/40">
+                      {formatDate(a.occurredAt, "d MMM")}
+                    </div>
+                    <div className="relative z-[1] flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-card">
                       {a.channel === "PHONE" || a.type === "PHONE_CALL" ? (
-                        <Phone className="h-4 w-4" />
+                        <Phone className="h-3.5 w-3.5" />
                       ) : a.channel === "LINKEDIN" || a.type.startsWith("LINKEDIN") ? (
-                        <Link2 className="h-4 w-4" />
+                        <Link2 className="h-3.5 w-3.5" />
                       ) : (
-                        <Mail className="h-4 w-4" />
+                        <Mail className="h-3.5 w-3.5" />
                       )}
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
-                        {a.subject || activityTypeLabels[a.type] || "Событие"}
-                      </p>
-                      {a.description ? <p className="truncate text-xs text-ink/45">{a.description}</p> : null}
-                      {a.user?.name ? <p className="text-xs text-ink/35">{a.user.name}</p> : null}
+                    <div className="min-w-0 flex-1 rounded-[22px] bg-white px-4 py-3 shadow-card">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">
+                            {a.subject || activityTypeLabels[a.type] || "Событие"}
+                          </p>
+                          {a.description ? (
+                            <p className="mt-0.5 truncate text-[12px] text-ink/45">{a.description}</p>
+                          ) : null}
+                          {a.user?.name ? (
+                            <p className="mt-1 text-[11px] text-ink/35">{a.user.name}</p>
+                          ) : null}
+                        </div>
+                        {a.statusAfter ? <StatusBadge status={a.statusAfter} /> : null}
+                      </div>
                     </div>
-                    {a.statusAfter ? <StatusBadge status={a.statusAfter} /> : null}
                   </div>
                 ))
               )}
@@ -520,23 +540,26 @@ export default function CompanyCardPage() {
             </div>
           )}
 
-          {tab === "files" && (
-            (company.attachments || []).length === 0 ? (
+          {tab === "files" &&
+            ((company.attachments || []).length === 0 ? (
               <Empty title="Файлов пока нет" description="Вложения появятся после загрузки через API." />
             ) : (
               <div className="space-y-2">
                 {(company.attachments || []).map((f) => (
-                  <div key={f.id} className="flex items-center justify-between rounded-[24px] bg-white px-4 py-3 shadow-card">
+                  <div
+                    key={f.id}
+                    className="flex items-center justify-between rounded-[22px] bg-white px-4 py-3 shadow-card"
+                  >
                     <span className="text-sm font-medium">{f.name || f.filename || "Файл"}</span>
                     <Download className="h-4 w-4 text-ink/40" />
                   </div>
                 ))}
               </div>
-            )
-          )}
+            ))}
 
-          <div className="tk-card p-4 animate-fadeUp">
-            <div className="mb-3 flex flex-wrap gap-2">
+          {/* Chat composer — reference bottom panel */}
+          <div className="mt-auto tk-card p-3.5">
+            <div className="mb-3 flex flex-wrap gap-1.5">
               {(
                 [
                   ["call", Phone],
@@ -552,34 +575,39 @@ export default function CompanyCardPage() {
                   type="button"
                   onClick={() => setActiveAction(id)}
                   className={cn(
-                    "flex h-9 w-9 items-center justify-center rounded-full transition",
-                    activeAction === id ? "bg-lime text-ink" : "bg-soft text-ink/50 hover:bg-white",
+                    "flex h-8 w-8 items-center justify-center rounded-full transition",
+                    activeAction === id ? "bg-lime text-ink" : "bg-soft text-ink/45 hover:bg-white",
                   )}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-3.5 w-3.5" />
                 </button>
               ))}
             </div>
-            <div className="mb-3 max-h-48 space-y-2 overflow-y-auto">
-              {(company.activities || [])
-                .filter((a) => a.type === "INTERNAL_COMMENT" || a.channel === "INTERNAL")
-                .slice(0, 6)
-                .reverse()
-                .map((a, i) => (
+
+            <div className="mb-3 max-h-44 space-y-2 overflow-y-auto px-1">
+              {chatMessages.map((a, i) => {
+                const ours = a.type !== "EMAIL_RECEIVED" && a.channel !== "LINKEDIN";
+                return (
                   <div
                     key={a.id}
                     className={cn(
-                      "max-w-[85%] rounded-2xl px-3 py-2 text-sm",
-                      i % 2 === 0 ? "ml-auto bg-ink text-white" : "bg-soft text-ink",
+                      "max-w-[82%] rounded-[18px] px-3.5 py-2.5 text-[13px] font-medium leading-snug",
+                      ours ? "ml-auto bg-ink text-lime" : "bg-soft text-ink",
                     )}
                   >
                     {a.description || a.subject}
+                    {i === 0 ? null : null}
                   </div>
-                ))}
+                );
+              })}
             </div>
-            <div className="flex items-center gap-2 rounded-full bg-soft/70 px-2 py-1.5">
-              <button type="button" className="rounded-full p-2 text-ink/40 hover:bg-white" aria-label="Вложение">
+
+            <div className="flex items-center gap-1.5 rounded-full bg-soft px-1.5 py-1">
+              <button type="button" className="rounded-full p-2 text-ink/35 hover:bg-white" aria-label="Вложение">
                 <Paperclip className="h-4 w-4" />
+              </button>
+              <button type="button" className="rounded-full p-2 text-ink/35 hover:bg-white" aria-label="Изображение">
+                <ImageIcon className="h-4 w-4" />
               </button>
               <Input
                 value={message}
@@ -595,7 +623,7 @@ export default function CompanyCardPage() {
               />
               <Button
                 size="icon"
-                className="shrink-0"
+                className="h-10 w-10 shrink-0"
                 onClick={() => void sendActivity()}
                 disabled={sending || !message.trim()}
               >
@@ -606,65 +634,105 @@ export default function CompanyCardPage() {
         </section>
       </div>
 
-      <aside className="space-y-4">
-        <div className="rounded-[28px] bg-mid p-5 text-ink shadow-soft animate-fadeUp">
-          <h3 className="font-display text-xl">
+      {/* Right column — deal (purple) + task (lime) */}
+      <aside className="flex flex-col gap-3">
+        <div className="rounded-[28px] bg-mid p-5 text-ink shadow-soft">
+          <h3 className="text-[20px] font-bold leading-tight tracking-tight">
             {deal?.title || `Интерес: ${company.industry || company.name}`}
           </h3>
-          <div className="mt-4 space-y-2 text-sm">
+          <div className="mt-4 space-y-2.5 text-[13px] font-medium">
             {(["NEGOTIATION", "WON"] as const).map((stage) => (
-              <label key={stage} className="flex items-center gap-2">
+              <label key={stage} className="flex cursor-pointer items-center gap-2.5">
+                <span
+                  className={cn(
+                    "flex h-4 w-4 items-center justify-center rounded-full border-2",
+                    deal?.stage === stage ? "border-ink bg-ink" : "border-ink/30",
+                  )}
+                >
+                  {deal?.stage === stage ? <span className="h-1.5 w-1.5 rounded-full bg-lime" /> : null}
+                </span>
                 <input
                   type="radio"
                   name="deal-stage"
+                  className="sr-only"
                   checked={deal?.stage === stage}
                   disabled={!deal}
                   onChange={() => void updateDealStage(stage)}
                 />
-                {dealStageLabels[stage]}
+                {stage === "NEGOTIATION" ? "Negotiation" : "Close"}
+                <span className="text-ink/40">· {dealStageLabels[stage]}</span>
               </label>
             ))}
           </div>
-          <p className="mt-5 text-xs uppercase tracking-wide opacity-55">Потенциальная прибыль</p>
-          <p className="font-display text-3xl">
+          <p className="mt-5 text-[11px] font-semibold uppercase tracking-wide text-ink/45">Potential profit</p>
+          <p className="mt-1 text-[34px] font-extrabold tracking-tight">
             {deal ? formatMoney(Number(deal.amount), deal.currency || "EUR") : "—"}
           </p>
-          <ul className="mt-4 space-y-2 text-sm">
-            <CheckItem ok={!!company.email || !!contact?.email}>Email найден</CheckItem>
+          <ul className="mt-4 space-y-2.5 text-[13px] font-medium">
+            <CheckItem ok={!!company.email || !!contact?.email}>Client&apos;s portrait</CheckItem>
             <CheckItem ok={!!contact}>Контакт назначен</CheckItem>
-            <CheckItem ok={company.priority === "HIGH" || company.priority === "CRITICAL"}>
-              Высокий приоритет
-            </CheckItem>
-            <CheckItem ok={false}>Низкий бюджет</CheckItem>
+            <CheckItem ok={company.priority === "HIGH" || company.priority === "CRITICAL"}>High priority</CheckItem>
+            <CheckItem ok={false}>Low budget</CheckItem>
           </ul>
         </div>
 
-        <div className="rounded-[28px] bg-lime p-5 text-ink shadow-soft animate-fadeUp">
-          <h3 className="font-display text-xl">Задача — {task?.title || "Отправить предложение"}</h3>
-          <div className="mt-3 flex items-center justify-between rounded-2xl bg-white px-3 py-2.5">
-            <span className="text-sm font-medium">{task?.title || "Proposal"}</span>
+        <div className="rounded-[28px] bg-lime p-5 text-ink shadow-soft">
+          <h3 className="text-[20px] font-bold leading-tight tracking-tight">
+            Task: {task?.title || "Send our proposal"}
+          </h3>
+          <div className="mt-3 flex items-center justify-between rounded-2xl bg-white px-3.5 py-3 shadow-card">
+            <span className="text-sm font-semibold">{task?.title || "Proposal"}</span>
             <Download className="h-4 w-4 text-ink/40" />
           </div>
           {task?.dueAt ? (
-            <p className="mt-2 text-xs opacity-60">Срок: {formatDateTime(task.dueAt)}</p>
+            <p className="mt-2 text-[11px] font-medium text-ink/55">Срок: {formatDateTime(task.dueAt)}</p>
           ) : null}
-          <p className="mt-4 text-xs opacity-60">Клиент выбирает между</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {["Tolkapak", "Конкурент"].map((x) => (
-              <span key={x} className="rounded-full bg-black/10 px-3 py-1 text-xs font-semibold">
-                {x}
-              </span>
-            ))}
+
+          <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-ink/50">Клиент выбирает между</p>
+          <div className="mt-2 inline-flex rounded-full bg-black/10 p-1">
+            <button
+              type="button"
+              onClick={() => setCompareSide("us")}
+              className={cn(
+                "rounded-full px-3.5 py-1.5 text-[12px] font-bold transition",
+                compareSide === "us" ? "bg-white text-ink shadow-card" : "text-ink/55",
+              )}
+            >
+              Us
+            </button>
+            <button
+              type="button"
+              onClick={() => setCompareSide("them")}
+              className={cn(
+                "rounded-full px-3.5 py-1.5 text-[12px] font-bold transition",
+                compareSide === "them" ? "bg-white text-ink shadow-card" : "text-ink/55",
+              )}
+            >
+              Alberto&apos;s
+            </button>
           </div>
-          <ul className="mt-4 space-y-2 text-sm">
-            <CheckItem ok={!!task}>Задача создана</CheckItem>
-            <CheckItem ok={!!deal}>Сделка создана</CheckItem>
-            <CheckItem ok={task?.status === "DONE"}>Выполнено</CheckItem>
+
+          <ul className="mt-4 space-y-2.5 text-[13px] font-medium">
+            {compareSide === "us" ? (
+              <>
+                <CheckItem ok>Задача создана</CheckItem>
+                <CheckItem ok={!!deal}>Сделка создана</CheckItem>
+                <CheckItem ok={task?.status === "DONE"}>Выполнено</CheckItem>
+              </>
+            ) : (
+              <>
+                <CheckItem ok={false}>Дороже</CheckItem>
+                <CheckItem ok={false}>Дольше срок</CheckItem>
+                <CheckItem ok>Есть локальный склад</CheckItem>
+              </>
+            )}
           </ul>
-          <div className="mt-5 flex gap-2">
+
+          <div className="mt-5 flex gap-2.5">
             <Button
               variant="dark"
               size="icon"
+              className="h-11 w-11"
               title="Отправить follow-up"
               onClick={() =>
                 void sendActivity({
@@ -677,7 +745,14 @@ export default function CompanyCardPage() {
             >
               <Send className="h-4 w-4" />
             </Button>
-            <Button variant="white" size="icon" title="Отметить выполненной" onClick={() => void completeTask()} disabled={!task}>
+            <Button
+              variant="white"
+              size="icon"
+              className="h-11 w-11"
+              title="Отметить выполненной"
+              onClick={() => void completeTask()}
+              disabled={!task}
+            >
               <Check className="h-4 w-4" />
             </Button>
           </div>
@@ -755,23 +830,23 @@ export default function CompanyCardPage() {
 
 function Meta({ label, value }: { label: string; value: string }) {
   return (
-    <p>
-      <span className="text-ink/35">{label}: </span>
-      {value}
+    <p className="leading-snug">
+      <span className="font-medium text-ink/35">{label}: </span>
+      <span className="font-medium text-ink/70">{value}</span>
     </p>
   );
 }
 
 function CheckItem({ ok, children }: { ok?: boolean; children: React.ReactNode }) {
   return (
-    <li className="flex items-center gap-2">
+    <li className="flex items-center gap-2.5">
       <span
         className={cn(
           "flex h-5 w-5 items-center justify-center rounded-full",
-          ok ? "bg-ink text-lime" : "bg-black/10 text-ink/50",
+          ok ? "bg-ink text-lime" : "bg-black/10 text-ink/45",
         )}
       >
-        {ok ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
+        {ok ? <Check className="h-3 w-3" strokeWidth={3} /> : <X className="h-3 w-3" strokeWidth={3} />}
       </span>
       {children}
     </li>
@@ -780,9 +855,9 @@ function CheckItem({ ok, children }: { ok?: boolean; children: React.ReactNode }
 
 function StatMini({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-2xl bg-soft/70 p-4">
-      <p className="text-xs text-ink/45">{label}</p>
-      <p className="font-display text-2xl">{value}</p>
+    <div className="rounded-2xl bg-soft p-4">
+      <p className="text-xs font-medium text-ink/45">{label}</p>
+      <p className="mt-1 text-2xl font-bold tracking-tight">{value}</p>
     </div>
   );
 }

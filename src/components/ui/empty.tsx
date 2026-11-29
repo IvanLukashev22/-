@@ -23,7 +23,7 @@ export function Empty({
         <Inbox className="h-6 w-6 text-ink/50" />
       </div>
       <div>
-        <h3 className="font-display text-xl text-ink">{title}</h3>
+        <h3 className="font-bold tracking-tight text-xl text-ink">{title}</h3>
         <p className="mt-1 max-w-sm text-sm text-ink/55">{description}</p>
       </div>
       {action}
