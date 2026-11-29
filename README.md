@@ -25,7 +25,7 @@ git checkout cursor/tolkapak-crm-e0a7
 createdb tolkapak   # или через psql / Docker
 
 cp .env.example .env
-# При необходимости поправьте DATABASE_URL под свои креды
+# Заполните DATABASE_URL, NEXTAUTH_SECRET, AUTH_DEMO_EMAIL, AUTH_DEMO_PASSWORD
 
 npm install
 npx prisma migrate dev
@@ -33,14 +33,7 @@ npm run db:seed
 npm run dev
 ```
 
-Откройте http://localhost:3000
-
-### Демо-вход
-
-| Поле | Значение |
-|------|----------|
-| Email | `admin@tolkapak.com` |
-| Пароль | `Tolkapak2026!` |
+Откройте http://localhost:3000 и войдите с email/паролем, которые задали в `.env`.
 
 ### Docker Postgres (если нет локального)
 
@@ -59,10 +52,12 @@ DATABASE_URL="postgresql://tolkapak:tolkapak@localhost:5432/tolkapak?schema=publ
 | Команда | Описание |
 |---------|----------|
 | `npm run dev` | Dev-сервер |
-| `npm run build` | Production build (+ migrate + seed) |
-| `npm run db:seed` | Тестовые данные |
+| `npm run build` | Production build (+ migrate) |
+| `npm run db:seed` | Тестовые данные (нужны AUTH_DEMO_*) |
 | `npm run mcp` | MCP Server (stdio) |
 | `npm test` | Unit-тесты |
+
+Повторный seed с очисткой: `SEED_FORCE=1 npm run db:seed`.
 
 ## AI / Claude
 
@@ -100,4 +95,4 @@ DATABASE_URL="postgresql://tolkapak:tolkapak@localhost:5432/tolkapak?schema=publ
 
 ## Развёртывание
 
-Совместимо с Vercel / Cursor Apps + managed PostgreSQL. Задайте `DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`.
+Совместимо с Vercel / Cursor Apps + managed PostgreSQL. Задайте `DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, а для первичного seed — `AUTH_DEMO_EMAIL` и `AUTH_DEMO_PASSWORD`.

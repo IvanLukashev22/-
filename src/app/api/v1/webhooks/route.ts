@@ -10,6 +10,7 @@ import {
 } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { getRequestId } from "@/lib/route-utils";
+import { assertSafeWebhookUrl } from "@/lib/webhook-url";
 
 const webhookSchema = z.object({
   name: z.string().min(1),
@@ -19,13 +20,35 @@ const webhookSchema = z.object({
   active: z.boolean().optional(),
 });
 
+function publicWebhook<T extends { secret: string }>(webhook: T) {
+  const { secret: _secret, ...rest } = webhook;
+  return rest;
+}
+
 export async function GET(req: Request) {
   try {
     await authenticateRequest(req);
     const webhooks = await prisma.webhook.findMany({
-      include: {
+      select: {
+        id: true,
+        name: true,
+        url: true,
+        events: true,
+        active: true,
+        createdAt: true,
+        updatedAt: true,
         _count: { select: { deliveries: true } },
-        deliveries: { orderBy: { createdAt: "desc" }, take: 5 },
+        deliveries: {
+          orderBy: { createdAt: "desc" },
+          take: 5,
+          select: {
+            id: true,
+            event: true,
+            status: true,
+            attempts: true,
+            createdAt: true,
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -40,6 +63,7 @@ export async function POST(req: Request) {
     const ctx = await authenticateRequest(req);
     assertWriteAccess(ctx);
     const body = await parseBody(req, webhookSchema);
+    assertSafeWebhookUrl(body.url);
     const requestId = getRequestId(req);
     const secret = body.secret || randomBytes(24).toString("hex");
 
@@ -62,7 +86,8 @@ export async function POST(req: Request) {
       result: { id: webhook.id },
     });
 
-    return jsonOk({ ...webhook, secret }, { status: 201 });
+    // Secret is returned only once at creation time.
+    return jsonOk({ ...publicWebhook(webhook), secret }, { status: 201 });
   } catch (error) {
     return jsonError(error);
   }

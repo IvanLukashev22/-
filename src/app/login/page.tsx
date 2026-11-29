@@ -12,7 +12,7 @@ export default function LoginPage() {
   const router = useRouter();
   const params = useSearchParams();
   const { toast } = useToast();
-  const [email, setEmail] = useState("admin@tolkapak.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -56,8 +56,8 @@ export default function LoginPage() {
             </p>
           </div>
           <div className="rounded-[28px] bg-lime p-5 text-ink">
-            <p className="text-sm font-semibold">Демо-доступ</p>
-            <p className="mt-1 text-xs opacity-70">admin@tolkapak.com · пароль из .env</p>
+            <p className="text-sm font-semibold">Безопасный вход</p>
+            <p className="mt-1 text-xs opacity-70">Используйте учётную запись, созданную при установке.</p>
           </div>
         </div>
 

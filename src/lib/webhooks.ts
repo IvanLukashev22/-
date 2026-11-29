@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from "crypto";
 import { prisma } from "./prisma";
+import { assertSafeWebhookUrl } from "./webhook-url";
 
 export async function emitWebhook(event: string, payload: Record<string, unknown>) {
   const hooks = await prisma.webhook.findMany({
@@ -26,6 +27,7 @@ export async function emitWebhook(event: string, payload: Record<string, unknown
     });
 
     try {
+      assertSafeWebhookUrl(hook.url);
       const res = await fetch(hook.url, {
         method: "POST",
         headers: {
@@ -34,12 +36,15 @@ export async function emitWebhook(event: string, payload: Record<string, unknown
           "X-Tolkapak-Event": event,
         },
         body,
+        redirect: "error",
+        signal: AbortSignal.timeout(10_000),
       });
+      // Never persist response bodies — they can leak SSRF reads.
       await prisma.webhookDelivery.update({
         where: { id: delivery.id },
         data: {
           status: res.ok ? "SUCCESS" : "FAILED",
-          response: `${res.status} ${await res.text()}`.slice(0, 2000),
+          response: `HTTP ${res.status}`,
         },
       });
     } catch (error) {
@@ -47,7 +52,7 @@ export async function emitWebhook(event: string, payload: Record<string, unknown
         where: { id: delivery.id },
         data: {
           status: "FAILED",
-          response: error instanceof Error ? error.message : "Ошибка доставки",
+          response: error instanceof Error ? error.message.slice(0, 200) : "Ошибка доставки",
         },
       });
     }

@@ -14,6 +14,23 @@ import { addDays, subDays } from "date-fns";
 const prisma = new PrismaClient();
 
 async function main() {
+  const demoPassword = process.env.AUTH_DEMO_PASSWORD?.trim();
+  const demoEmail = process.env.AUTH_DEMO_EMAIL?.trim();
+  if (!demoPassword || !demoEmail) {
+    throw new Error(
+      "Set AUTH_DEMO_EMAIL and AUTH_DEMO_PASSWORD in the environment before seeding. No default credentials are shipped.",
+    );
+  }
+  if (demoPassword.length < 12) {
+    throw new Error("AUTH_DEMO_PASSWORD must be at least 12 characters.");
+  }
+
+  const existingUsers = await prisma.user.count();
+  if (existingUsers > 0 && process.env.SEED_FORCE !== "1") {
+    console.log("seed: skipped (database already has users; set SEED_FORCE=1 to reset)");
+    return;
+  }
+
   await prisma.idempotencyKey.deleteMany();
   await prisma.webhookDelivery.deleteMany();
   await prisma.webhook.deleteMany();
@@ -38,10 +55,10 @@ async function main() {
   await prisma.setting.deleteMany();
   await prisma.user.deleteMany();
 
-  const passwordHash = await bcrypt.hash(process.env.AUTH_DEMO_PASSWORD || "Tolkapak2026!", 10);
+  const passwordHash = await bcrypt.hash(demoPassword, 10);
   const admin = await prisma.user.create({
     data: {
-      email: process.env.AUTH_DEMO_EMAIL || "admin@tolkapak.com",
+      email: demoEmail,
       name: "Marty C.",
       passwordHash,
       role: "ADMIN",

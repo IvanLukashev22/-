@@ -5,7 +5,14 @@ import { prisma } from "./prisma";
 import type { UserRole } from "@prisma/client";
 
 const COOKIE = "tolkapak_session";
-const secret = () => new TextEncoder().encode(process.env.NEXTAUTH_SECRET || "dev-secret");
+
+function secret() {
+  const value = process.env.NEXTAUTH_SECRET?.trim();
+  if (!value) {
+    throw new Error("NEXTAUTH_SECRET is required");
+  }
+  return new TextEncoder().encode(value);
+}
 
 export type SessionUser = {
   id: string;
@@ -54,11 +61,20 @@ export async function getSession(): Promise<SessionUser | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret());
+    const id = String(payload.id || "");
+    if (!id) return null;
+
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true, email: true, name: true, role: true },
+    });
+    if (!user) return null;
+
     return {
-      id: String(payload.id),
-      email: String(payload.email),
-      name: String(payload.name),
-      role: payload.role as UserRole,
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
     };
   } catch {
     return null;

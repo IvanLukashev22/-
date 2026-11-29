@@ -5,8 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "dev:clean": "rm -rf .next && next dev",
-    "build": "prisma generate && prisma migrate deploy && tsx prisma/seed.ts && next build",
-    "start": "next start",
+    "build": "prisma generate && prisma migrate deploy && next build",
+    "db:seed:if-empty": "tsx scripts/seed-if-empty.ts",
+    "start": "tsx scripts/seed-if-empty.ts && next start",
     "lint": "next lint",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
